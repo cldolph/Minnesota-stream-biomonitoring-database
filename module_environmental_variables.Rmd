@@ -19,7 +19,7 @@ knitr::opts_chunk$set(echo = TRUE)
 rm(list=ls())
 
 want <- c("readxl", "writexl", "tidyverse", "zoo", 
-          "tigris", "sf", "tmap", "purrr", "fs", "pak", "fuzzyjoin", "data.table", "stringr", "taxize", "nhdplusTools")
+          "tigris", "sf", "tmap", "purrr", "fs", "pak", "fuzzyjoin", "data.table", "stringr", "taxize", "hydrogeofetch")
           
           need <- want[!(want %in% installed.packages()[,"Package"])]
 if (length(need)) install.packages(need)
@@ -418,7 +418,7 @@ st_crs(HUC4_AOI)
 
 ## 3.3 National Hydrography Dataset (NHD)
 
-Use nhdplusTools package to link sample locations to NHD COMID (unique identifier for each stream reach of the NHD).
+Link sample locations to NHD COMID (unique identifier for each stream reach of the NHD).
 
 The COMID can then be used to link the location to NHD attributes (stream type, stream order, etc) as well as EPA StreamCat attributes.
 
@@ -478,6 +478,10 @@ tm_shape(NHD_catchment)+
 #### Option 2: use nhdPlustools package
 
 **NOTE: not needed if using Option 1 above**
+
+Update 11.19.26: note that nhdplusTools has been replaced with hydrogeofetch: <https://doi-usgs.github.io/hydrogeofetch/>
+
+Functions appear to operate the same way
 
 Note, this can take considerable time for large spatial area, can sometimes crash, and sometimes fails to capture full spatial extent for large search area (i.e., large AOI).
 
@@ -811,6 +815,10 @@ fwrite(invert_Genus2, paste0(taxa.dir, "/Macroinvert_Genus_relative_abundance_ra
 #-------------------------------------------
 Fish<-read_excel(paste0(taxa.dir, "/Fish_relative_abundance.xlsx"))
 names(Fish)
+nrow(Fish)
+#check number of unique stations
+Fish |> dplyr::select(Original_ID) |> distinct() |> nrow()
+
 #if Original station IDs are within combined name in Station file, combine
 #If samples were collected on same day from multiple sites, recalculate relative abundance
 #and replace Lat/Long with coordinbates for combined site
@@ -840,6 +848,8 @@ Fish2<-Fish |>
 
 nrow(Fish)
 nrow(Fish2)
+#check number of unique stations
+Fish2 |> dplyr::select(SiteID) |> distinct() |> nrow()
 
 #Do some checks to make sure numbers were retabulated correctly
 View(Fish |> filter(str_detect(Original_ID, "EC 3")&!Original_ID=="EC 3 MN River"))
@@ -959,8 +969,21 @@ View(Fish2 |> filter(str_detect(SiteID, "USGS-05086000")) |>
 
 View(Fish2_flagged_grouped |> filter(str_detect(SiteID, "USGS-05086000")))
 
+#Need to rejoin to rest of data
+Fish2_flagged_all<-bind_rows(
+  Fish2_flagged |> 
+#samples without adjacent day collections
+    filter(Adjacent_date_sampled=="no"),
+
+Fish2_flagged_grouped)
+
+nrow(Fish2_flagged_all)
+
+#check number of sites
+Fish2_flagged_all |> dplyr::select(SiteID) |> distinct() |> nrow()
+
 #rewrite corrected data to file
-write_xlsx(Fish2_flagged_grouped, paste0(taxa.dir, "/Fish_relative_abundance_SiteClean.xlsx"))
+write_xlsx(Fish2_flagged_all, paste0(taxa.dir, "/Fish_relative_abundance_SiteClean.xlsx"))
 
 #--------------------------------------------
 #Inverts
