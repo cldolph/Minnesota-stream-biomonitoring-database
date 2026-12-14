@@ -1547,6 +1547,49 @@ View(results.nolump)
 
 ## 4.2 Define unique operational taxonomic units
 
+(Note: you may want to move this lower and recalculate relative abundance)
+
+Option: Use operational taxonomic units developed by MPCA
+
+These were requested from MPCA as part of an EPA funded project, beginning in 2015
+
+```{r}
+
+bcg_att<-read_excel(paste0(raw.dir, "/MPCA/MN_BCG_Attributes.xlsx"), sheet="Inv")
+
+names(bcg_att)
+
+#Read in existing MixedID dataset
+
+mixedID<-fread(paste0(taxa.dir, "/Macroinvert_MixedID_relative_abundance_rarified.csv"))
+names(mixedID)
+
+#add OTUS to mixID dataset
+#will need an extra step for combined taxa - if name is in FinalID
+#at first exclude combined taxa 
+
+#could create a look up table first
+
+mixed_att<-mixedID |> 
+  dplyr::select(name, phylum, class, subclass, order, suborder, family, subfamily, genus, finest_level) |>
+  distinct() |> 
+  filter(!str_detect(name, fixed("/"))) |> 
+    left_join(bcg_att, join_by(name== FinalID))
+
+View(mixed_att)
+
+#how many taxa without existing OTU
+nrow(mixed_att)
+mixed_att |> filter(!is.na(OTU_Final)) |> nrow() #609 of 732 taxa (not including combined taxa) have an OTU_final match
+
+#look at those that don't
+View(mixed_att |> filter(is.na(OTU_Final)))
+
+#next question is -do these taxa have a higher taxonomic ID that is a match for a final OTU? LEFT OFF 12.3.26
+
+
+```
+
 ## 4.3 Rarefy Taxa to common count
 
 Rarefy to \<=300 specimens. Note that some samples have fewer than 300 specimens. Before rarefying, the median number of specimens per sample is 318.

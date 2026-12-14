@@ -154,7 +154,7 @@ Resolve taxonomic IDS:
 
 -for USGS/EPA, if contains ".x." list as hybrid with genus name
 
-For MPCA, how many records are genus only (so species ID)
+For MPCA, how many records are genus only (so no species ID)
 
 ```{r}
 
@@ -272,8 +272,6 @@ TC.fish2 |> filter(is.na(Genus)) |> dplyr::select(CommonName) |> distinct()
 
 Merge data sources to same columns.
 
-ISSUE - LEFT OFF 11.9.26 - DUPLICATES INTRODUCED HERE
-
 ```{r}
 
 names(mpca2)
@@ -330,6 +328,7 @@ all.fish2 |> janitor::get_dupes()
 #View(all.fish2 |> filter(!Agency=="MPCA"))
 
 #check for any remaining missing names - species in USGS/USEPA datasets that are not in MPCA dataset 
+#Add in common names for these species
 
 missing.common<-all.fish2 |> filter(is.na(CommonName))  |> dplyr::select(FullScientificName) |> distinct()
 missing.common
