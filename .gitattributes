@@ -1,3 +1,4 @@
 *.csv filter=lfs diff=lfs merge=lfs -text
 =*gpkg filter=lfs diff=lfs merge=lfs -text
 =*.gpkg filter=lfs diff=lfs merge=lfs -text
+/Data/environmental_data/Station_watersheds.gpkg filter=lfs diff=lfs merge=lfs -text
